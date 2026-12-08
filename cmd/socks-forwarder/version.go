@@ -4,4 +4,4 @@ package main
 // literal below when it prepares a release, so every build -- local, CI and
 // container -- reports the tag it was cut from. See "extra-files" in
 // release-please-config.json.
-const version = "1.2.0" // x-release-please-version
+const version = "1.2.1" // x-release-please-version
