@@ -1,10 +1,11 @@
 # Rootless Dockerfile for SOCKS5 Forwarder using distroless
 # Stage 1: Build the application
-FROM golang:1.27-alpine AS builder
+FROM golang:1.27-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS builder
 
-# Install git and ca-certificates, and create a non-root user for building
-RUN apk add --no-cache git ca-certificates tzdata && \
-    adduser -D -s /bin/sh -u 1001 builder
+# Create a non-root user for building. No extra packages are installed: the
+# golang image already ships ca-certificates, modules come from the Go proxy
+# (no git needed), and the runtime image brings its own tzdata.
+RUN adduser -D -s /bin/sh -u 1001 builder
 
 USER 1001
 
@@ -40,12 +41,11 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
     ./socks-forwarder -help
 
 # Stage 2: Create the runtime image using distroless
-FROM gcr.io/distroless/static:nonroot
+FROM gcr.io/distroless/static:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 
-# Copy timezone data
-COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
-
-# Copy CA certificates
+# Copy CA certificates. The Alpine bundle of the golang image is newer than the
+# one in distroless (Debian stable), so it replaces the distroless bundle.
+# Timezone data is not copied: distroless already ships tzdata.
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 
 # Copy the binary
